@@ -1,0 +1,31 @@
+name: Update ANT close
+
+on:
+  schedule:
+    # 22:30 UTC, Monday to Friday: after the 16:00 New York close in both
+    # summer (20:00 UTC) and winter (21:00 UTC) time.
+    - cron: "30 22 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch close
+        env:
+          FINNHUB_TOKEN: ${{ secrets.FINNHUB_TOKEN }}
+        run: python fetch_ant.py
+      - name: Commit if changed
+        run: |
+          git config user.name "ant-price-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/ant.json
+          git diff --cached --quiet || git commit -m "ANT close $(python -c "import json;d=json.load(open('docs/ant.json'));print(d['date'],d['close'])")"
+          git push
